@@ -281,8 +281,170 @@ end
 local level = 1
 local titan, titanOffset, titanTag
 
+local ServerStorage = game:GetService("ServerStorage")
+local TEMPLATE = workspace:FindFirstChild("TitanModel") or ServerStorage:FindFirstChild("TitanModel")
+if TEMPLATE and TEMPLATE.Parent == workspace then TEMPLATE.Parent = ServerStorage end
+
+local function aabb(list)
+	local mn, mx = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, p in ipairs(list) do
+		local cf, sz = p.CFrame, p.Size
+		local ext = Vector3.new(
+			math.abs(cf.RightVector.X) * sz.X + math.abs(cf.UpVector.X) * sz.Y + math.abs(cf.LookVector.X) * sz.Z,
+			math.abs(cf.RightVector.Y) * sz.X + math.abs(cf.UpVector.Y) * sz.Y + math.abs(cf.LookVector.Y) * sz.Z,
+			math.abs(cf.RightVector.Z) * sz.X + math.abs(cf.UpVector.Z) * sz.Y + math.abs(cf.LookVector.Z) * sz.Z
+		) / 2
+		mn = mn:Min(cf.Position - ext)
+		mx = mx:Max(cf.Position + ext)
+	end
+	return mn, mx
+end
+local function partsOf(inst)
+	local t = {}
+	if inst:IsA("BasePart") then table.insert(t, inst) end
+	for _, d in ipairs(inst:GetDescendants()) do
+		if d:IsA("BasePart") then table.insert(t, d) end
+	end
+	return t
+end
+
+local function buildFromTemplate()
+	local m = TEMPLATE:Clone()
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("LuaSourceContainer") or d:IsA("Camera") or d:IsA("JointInstance") or d:IsA("WeldConstraint") then d:Destroy() end
+	end
+	local pv = m:GetPivot()
+	m:PivotTo(pv - pv.Position + Vector3.new(0, 300, 0))
+	local mn, mx = aabb(partsOf(m))
+	m:ScaleTo(m:GetScale() * (80 + math.min(level, 10) * 3) / (mx.Y - mn.Y))
+	local all = partsOf(m)
+	mn, mx = aabb(all)
+	local H, W = mx.Y - mn.Y, mx.X - mn.X
+	local cx, cz = (mn.X + mx.X) / 2, (mn.Z + mx.Z) / 2
+	local hipY = mn.Y + 0.42 * H
+	for _, p in ipairs(all) do
+		p.Anchored = false
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+	end
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Size = Vector3.new(2, 2, 2)
+	root.Transparency = 1
+	root.Anchored = true
+	root.CanCollide = false
+	root.CFrame = CFrame.new(cx, hipY, cz)
+	root.Parent = m
+	m.PrimaryPart = root
+
+	local function mainOf(list)
+		local best, bv = nil, -1
+		for _, p in ipairs(list) do
+			local v = p.Size.X * p.Size.Y * p.Size.Z
+			if v > bv then best, bv = p, v end
+		end
+		for _, p in ipairs(list) do
+			if p ~= best then
+				local w = Instance.new("WeldConstraint")
+				w.Part0 = best
+				w.Part1 = p
+				w.Parent = p
+			end
+		end
+		return best
+	end
+	local function motor(name, p0, p1, jcf, extra)
+		local j = Instance.new("Motor6D")
+		j.Name = name
+		j.Part0 = p0
+		j.Part1 = p1
+		j.C0 = p0.CFrame:Inverse() * jcf * (extra or CFrame.new())
+		j.C1 = p1.CFrame:Inverse() * jcf
+		j.Parent = p1
+	end
+
+	local groups = {}
+	local subs = {}
+	for _, c in ipairs(m:GetChildren()) do
+		if c ~= root and #partsOf(c) > 0 then table.insert(subs, c) end
+	end
+	for _, c in ipairs(subs) do
+		local list = partsOf(c)
+		local a, b = aabb(list)
+		local ctr = (a + b) / 2
+		local ry, rx = (ctr.Y - mn.Y) / H, (ctr.X - cx) / W
+		local kind
+		if ry > 0.78 and math.abs(rx) < 0.2 then kind = "head"
+		elseif math.abs(rx) > 0.2 and ry > 0.35 then kind = "arm"
+		elseif ry < 0.45 then kind = "leg"
+		else kind = "torso" end
+		table.insert(groups, { kind = kind, list = list, a = a, b = b, ctr = ctr, side = rx >= 0 and "Right" or "Left" })
+	end
+	local torso
+	for _, g in ipairs(groups) do
+		if g.kind == "torso" then
+			if not torso then
+				torso = mainOf(g.list)
+				motor("Waist", root, torso, CFrame.new(cx, hipY, cz))
+			else
+				local main = mainOf(g.list)
+				local w = Instance.new("WeldConstraint")
+				w.Part0 = torso
+				w.Part1 = main
+				w.Parent = main
+			end
+		end
+	end
+	torso = torso or root
+	for _, g in ipairs(groups) do
+		local main
+		if g.kind ~= "torso" then main = mainOf(g.list) end
+		if g.kind == "head" then
+			motor("Neck", torso, main, CFrame.new(g.ctr.X, g.a.Y, cz))
+		elseif g.kind == "arm" then
+			local h = g.b.Y - g.a.Y
+			motor(g.side .. "Shoulder", torso, main, CFrame.new(g.ctr.X, g.b.Y - 0.12 * h, cz), CFrame.Angles(math.rad(60), 0, 0))
+		elseif g.kind == "leg" then
+			motor(g.side .. "Hip", root, main, CFrame.new(g.ctr.X, g.b.Y, cz))
+		end
+	end
+	titanOffset = hipY - mn.Y
+	return m, H
+end
+
 local function buildTitan()
 	if titan then titan:Destroy() end
+	if TEMPLATE then
+		local ok, m, H = pcall(buildFromTemplate)
+		if ok and m then
+			m.Name = "Titan"
+			m:SetAttribute("Mode", "push")
+			m:SetAttribute("Phase", 0)
+			m.Parent = world
+			local bb = Instance.new("BillboardGui")
+			bb.Size = UDim2.new(40, 0, 7, 0)
+			bb.StudsOffsetWorldSpace = Vector3.new(0, H * 0.62, 0)
+			bb.AlwaysOnTop = true
+			bb.LightInfluence = 0
+			bb.MaxDistance = 2000
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency = 1
+			t.Size = UDim2.fromScale(1, 1)
+			t.Font = Enum.Font.GothamBlack
+			t.TextScaled = true
+			t.TextColor3 = Color3.fromRGB(255, 80, 60)
+			t.TextStrokeTransparency = 0
+			t.Parent = bb
+			bb.Parent = m.PrimaryPart
+			titanTag = t
+			titan = m
+			return
+		else
+			warn("Titan template failed, using built-in titan: ", m)
+		end
+	end
 	local K = 1.8 + math.min(level, 10) * 0.07
 	local m = Instance.new("Model")
 	m.Name = "Titan"

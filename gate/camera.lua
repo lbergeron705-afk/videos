@@ -7,8 +7,8 @@
 local RunService = game:GetService("RunService")
 local cam = workspace.CurrentCamera
 
-local CAM_POS = Vector3.new(0, 34, -112)
-local LOOK_AT = Vector3.new(0, 34, 10)
+local CAM_POS = Vector3.new(0, 24, -74)
+local LOOK_AT = Vector3.new(0, 42, 30)
 local base = CFrame.lookAt(CAM_POS, LOOK_AT)
 
 RunService.RenderStepped:Connect(function()

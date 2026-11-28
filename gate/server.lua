@@ -92,7 +92,7 @@ local rightDoor = door("DoorR")
 local crack = part({ Name = "Crack", Size = Vector3.new(2, GATE_H, 1), CFrame = CFrame.new(0, GATE_H / 2, 3), Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 110, 30) })
 local crackLight = Instance.new("PointLight")
 crackLight.Color = Color3.fromRGB(255, 100, 40)
-crackLight.Range = 60
+crackLight.Range = 30
 crackLight.Parent = crack
 local embers = Instance.new("ParticleEmitter")
 embers.Color = ColorSequence.new(Color3.fromRGB(255, 150, 50), Color3.fromRGB(255, 50, 10))
@@ -237,7 +237,7 @@ local function buildTitan()
 	d.RightLegColor = dark
 	local m = Players:CreateHumanoidModelFromDescription(d, Enum.HumanoidRigType.R15)
 	prepRig(m)
-	m:ScaleTo(13 + math.min(level, 10) * 0.4)
+	m:ScaleTo(21 + math.min(level, 10) * 0.6)
 	local s = m:GetScale()
 	local head = m:FindFirstChild("Head")
 	if head then
@@ -616,13 +616,13 @@ RunService.Heartbeat:Connect(function(dt)
 	local ang = math.rad(breach * 62)
 	leftDoor.CFrame = CFrame.new(-GATE_HALF, GATE_H / 2, 0) * CFrame.Angles(0, ang, 0) * CFrame.new(GATE_HALF / 2, 0, 0)
 	rightDoor.CFrame = CFrame.new(GATE_HALF, GATE_H / 2, 0) * CFrame.Angles(0, -ang, 0) * CFrame.new(-GATE_HALF / 2, 0, 0)
-	crackLight.Brightness = 1 + breach * 8
+	crackLight.Brightness = 0.4 + breach * 2.5
 	embers.Rate = 5 + breach * 60
 
 	-- titan
 	if titan and titan.Parent then
 		local pulse = math.sin(now * (roarMult > 1 and 9 or 3)) * (roarMult > 1 and 1.2 or 0.5)
-		local z = 38 - breach * 12 + pulse
+		local z = 50 - breach * 12 + pulse
 		titan:PivotTo(CFrame.new(0, titanOffset, z) * CFrame.Angles(math.rad(-14), 0, 0))
 	end
 

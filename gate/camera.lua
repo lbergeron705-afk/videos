@@ -158,24 +158,35 @@ local function titanPos(world)
 	if ti and ti.PrimaryPart then return ti.PrimaryPart.Position end
 	return Vector3.new(0, 40, 45)
 end
-local SHOTS = {
-	function(t) return base end, -- wide
-	function(t, world) -- low hero shot from inside the army, looking up at the titan
-		local x = math.sin(t * 0.25) * 18
-		return CFrame.lookAt(Vector3.new(x, 6, -80), Vector3.new(0, 48, 10))
+local SHOTS = { -- each returns eye, lookAt
+	function(t) return CAM_POS, Vector3.new(0, 40, -10) end, -- wide
+	function(t) -- low hero shot from behind the army, looking up at gate + titan
+		return Vector3.new(math.sin(t * 0.25) * 18, 8, -85), Vector3.new(0, 50, -5)
 	end,
-	function(t, world) -- titan close-up
+	function(t, world) -- titan close-up, from above the wall
 		local tp = titanPos(world)
-		return CFrame.lookAt(Vector3.new(12 + math.sin(t * 0.3) * 6, 64, -45), tp + Vector3.new(0, 34, 0))
+		return Vector3.new(12 + math.sin(t * 0.3) * 8, 66, -40), tp + Vector3.new(0, 34, 0)
 	end,
-	function(t) -- side angle along the wall
-		return CFrame.lookAt(Vector3.new(55, 22, -55), Vector3.new(-5, 14, -8))
+	function(t) -- side angle over the braziers
+		return Vector3.new(30, 26, -70), Vector3.new(-6, 12, -18)
 	end,
 	function(t) -- slow orbit above the army
 		local a = t * 0.12
-		return CFrame.lookAt(Vector3.new(math.sin(a) * 70, 55, -30 + math.cos(a) * 45), Vector3.new(0, 12, -15))
+		return Vector3.new(math.sin(a) * 45, 50, -40 + math.cos(a) * 25), Vector3.new(0, 10, -22)
 	end,
 }
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+local function unblock(eye, look, ignore)
+	rayParams.FilterDescendantsInstances = ignore
+	local dir = eye - look
+	local hit = workspace:Raycast(look, dir, rayParams)
+	if hit then
+		return hit.Position - dir.Unit * 2
+	end
+	return eye
+end
 local SHOT_TIME = 7
 local current = base
 
@@ -196,11 +207,18 @@ RunService.RenderStepped:Connect(function(dt)
 		local pos = pv.Position
 		local ang = math.sin(t * 0.8) * 0.5
 		local eye = pos + pv.LookVector * 11 * sc + pv.RightVector * math.sin(ang) * 6 * sc + Vector3.new(0, 1.5 * sc, 0)
-		target = CFrame.lookAt(eye, pos + Vector3.new(0, 1 * sc, 0))
+		local look = pos + Vector3.new(0, 1 * sc, 0)
+		eye = unblock(eye, look, { fm })
+		target = CFrame.lookAt(eye, look)
 		cap.Text = workspace:GetAttribute("FocusLabel") or ""
 	else
 		local idx = (math.floor(t / SHOT_TIME) % #SHOTS) + 1
-		target = SHOTS[idx](t, world)
+		local eye, look = SHOTS[idx](t, world)
+		local ign = {}
+		local ti = world and world:FindFirstChild("Titan")
+		if ti then table.insert(ign, ti) end
+		eye = unblock(eye, look, ign)
+		target = CFrame.lookAt(eye, look)
 		cap.Text = ""
 	end
 	current = current:Lerp(target, math.min(1, dt * 3))

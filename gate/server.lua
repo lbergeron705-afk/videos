@@ -53,8 +53,9 @@ end
 
 local STONE = Color3.fromRGB(58, 52, 50)
 part({ Name = "Ground", Size = Vector3.new(420, 4, 420), CFrame = CFrame.new(0, -2, 0), Material = Enum.Material.Slate, Color = Color3.fromRGB(42, 37, 35) })
-part({ Name = "WallL", Size = Vector3.new(140, GATE_H + 4, 10), CFrame = CFrame.new(-GATE_HALF - 74, (GATE_H + 4) / 2, 0), Material = Enum.Material.Cobblestone, Color = STONE })
-part({ Name = "WallR", Size = Vector3.new(140, GATE_H + 4, 10), CFrame = CFrame.new(GATE_HALF + 74, (GATE_H + 4) / 2, 0), Material = Enum.Material.Cobblestone, Color = STONE })
+local HAS_MAP = workspace:FindFirstChild("CastleMap") ~= nil
+if not HAS_MAP then part({ Name = "WallL", Size = Vector3.new(140, GATE_H + 4, 10), CFrame = CFrame.new(-GATE_HALF - 74, (GATE_H + 4) / 2, 0), Material = Enum.Material.Cobblestone, Color = STONE })
+part({ Name = "WallR", Size = Vector3.new(140, GATE_H + 4, 10), CFrame = CFrame.new(GATE_HALF + 74, (GATE_H + 4) / 2, 0), Material = Enum.Material.Cobblestone, Color = STONE }) end
 part({ Name = "PillarL", Size = Vector3.new(6, GATE_H + 20, 12), CFrame = CFrame.new(-GATE_HALF - 3, (GATE_H + 20) / 2, 0), Material = Enum.Material.Granite, Color = Color3.fromRGB(70, 62, 58) })
 part({ Name = "PillarR", Size = Vector3.new(6, GATE_H + 20, 12), CFrame = CFrame.new(GATE_HALF + 3, (GATE_H + 20) / 2, 0), Material = Enum.Material.Granite, Color = Color3.fromRGB(70, 62, 58) })
 part({ Name = "Lintel", Size = Vector3.new(GATE_HALF * 2 + 12, 9, 13), CFrame = CFrame.new(0, GATE_H + 4.5, 0), Material = Enum.Material.Granite, Color = Color3.fromRGB(70, 62, 58) })
@@ -75,7 +76,7 @@ end
 
 -- battlements
 for side = -1, 1, 2 do
-	for i = 0, 16 do
+	for i = 0, (HAS_MAP and -1 or 16) do
 		local x = side * (GATE_HALF + 10 + i * 8)
 		part({ Name = "Crenel", Size = Vector3.new(4, 5, 10), CFrame = CFrame.new(x, GATE_H + 6.5, 0), Material = Enum.Material.Cobblestone, Color = STONE })
 	end

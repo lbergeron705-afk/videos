@@ -285,6 +285,8 @@ local ServerStorage = game:GetService("ServerStorage")
 local TEMPLATE = workspace:FindFirstChild("TitanModel") or ServerStorage:FindFirstChild("TitanModel")
 if TEMPLATE and TEMPLATE.Parent == workspace then TEMPLATE.Parent = ServerStorage end
 
+local TITAN_YAW = (TEMPLATE and TEMPLATE:GetAttribute("Yaw")) or 0
+
 local function aabb(list)
 	local mn, mx = Vector3.one * math.huge, -Vector3.one * math.huge
 	for _, p in ipairs(list) do
@@ -313,8 +315,7 @@ local function buildFromTemplate()
 	for _, d in ipairs(m:GetDescendants()) do
 		if d:IsA("LuaSourceContainer") or d:IsA("Camera") or d:IsA("JointInstance") or d:IsA("WeldConstraint") then d:Destroy() end
 	end
-	local pv = m:GetPivot()
-	m:PivotTo(pv - pv.Position + Vector3.new(0, 300, 0))
+	m:PivotTo(CFrame.new(0, 300, 0) * CFrame.Angles(0, math.rad(TITAN_YAW), 0))
 	local mn, mx = aabb(partsOf(m))
 	m:ScaleTo(m:GetScale() * (80 + math.min(level, 10) * 3) / (mx.Y - mn.Y))
 	local all = partsOf(m)
@@ -405,7 +406,7 @@ local function buildFromTemplate()
 			motor("Neck", torso, main, CFrame.new(g.ctr.X, g.a.Y, cz))
 		elseif g.kind == "arm" then
 			local h = g.b.Y - g.a.Y
-			motor(g.side .. "Shoulder", torso, main, CFrame.new(g.ctr.X, g.b.Y - 0.12 * h, cz), CFrame.Angles(math.rad(60), 0, 0))
+			motor(g.side .. "Shoulder", torso, main, CFrame.new(g.ctr.X, g.b.Y - 0.12 * h, cz), CFrame.Angles(math.rad(35), 0, 0))
 		elseif g.kind == "leg" then
 			motor(g.side .. "Hip", root, main, CFrame.new(g.ctr.X, g.b.Y, cz))
 		end
@@ -988,7 +989,7 @@ RunService.Heartbeat:Connect(function(dt)
 	-- titan
 	if titan and titan.Parent then
 		local pulse = math.sin(now * (roarMult > 1 and 9 or 3)) * (roarMult > 1 and 1.2 or 0.5)
-		local z = 30 - breach * 10 + pulse
+		local z = 40 - breach * 10 + pulse
 		titan:PivotTo(CFrame.new(0, titanOffset, z) * CFrame.Angles(math.rad(-8), 0, 0))
 	end
 

@@ -105,19 +105,19 @@ embers.EmissionDirection = Enum.NormalId.Front
 embers.Parent = crack
 
 -- lighting / mood
-Lighting.ClockTime = 0
-Lighting.Brightness = 1.5
-Lighting.Ambient = Color3.fromRGB(85, 55, 55)
-Lighting.OutdoorAmbient = Color3.fromRGB(100, 60, 55)
+Lighting.ClockTime = 18.3
+Lighting.Brightness = 2
+Lighting.Ambient = Color3.fromRGB(110, 80, 75)
+Lighting.OutdoorAmbient = Color3.fromRGB(130, 90, 80)
 Lighting.GlobalShadows = true
 for _, c in ipairs(Lighting:GetChildren()) do
 	if c:IsA("Atmosphere") or c:IsA("BloomEffect") or c:IsA("ColorCorrectionEffect") then c:Destroy() end
 end
 local atm = Instance.new("Atmosphere")
-atm.Density = 0.32
+atm.Density = 0.05
 atm.Color = Color3.fromRGB(130, 70, 55)
 atm.Decay = Color3.fromRGB(70, 25, 20)
-atm.Haze = 2
+atm.Haze = 1
 atm.Glare = 0
 atm.Parent = Lighting
 local bloom = Instance.new("BloomEffect")
@@ -367,14 +367,14 @@ local function handleEvent(ev)
 	elseif t == "like" then
 		local p = getPerson(ev)
 		local n = tonumber(ev.count) or 1
-		surge += n * 0.4
-		p.power += n * 0.1
+		surge += n * 0.5
+		p.power += n * 0.2
 	elseif t == "gift" then
 		local p = getPerson(ev)
 		local total = (tonumber(ev.diamonds) or 1) * (tonumber(ev.count) or 1)
 		p.gifted += total
 		p.power += total * 2
-		surge += total
+		surge += math.min(total * 0.6, 80)
 		local count = tonumber(ev.count) or 1
 		announce(("%s sent %s%s!"):format(p.nick, count > 1 and (count .. "x ") or "", tostring(ev.gift or "a gift")))
 		pushFeed(p.nick .. " +" .. total * 2 .. " PUSH")
@@ -391,10 +391,12 @@ local function handleEvent(ev)
 	elseif t == "follow" then
 		local p = getPerson(ev)
 		p.power += 5
+		surge += 5
 		pushFeed(p.nick .. " followed: +5 PUSH")
 	elseif t == "share" then
 		local p = getPerson(ev)
 		p.power += 3
+		surge += 3
 		pushFeed(p.nick .. " shared: +3 PUSH")
 	end
 end
@@ -585,10 +587,9 @@ RunService.Heartbeat:Connect(function(dt)
 
 	-- decay
 	surge *= math.exp(-dt / 4)
-	local H = surge
+	local H = surge + peopleCount
 	for _, p in pairs(people) do
-		p.power = 1 + (p.power - 1) * math.exp(-dt / 150)
-		H += p.power
+		p.power = 1 + (p.power - 1) * math.exp(-dt / 300)
 	end
 
 	-- titan roar
@@ -600,7 +601,7 @@ RunService.Heartbeat:Connect(function(dt)
 		shake(1.5)
 	end
 	if now < roarUntil then roarMult = 1.8 end
-	local T = (8 + level * 6 + peopleCount * 0.6) * roarMult
+	local T = (6 + level * 5 + peopleCount * 0.85) * roarMult
 
 	if not paused then
 		breach = math.clamp(breach + 0.03 * (T - H) / (T + H) * dt, 0, 1)

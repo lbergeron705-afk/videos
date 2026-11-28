@@ -6,6 +6,23 @@
 ]]
 
 local RunService = game:GetService("RunService")
+
+-- hide Roblox's own buttons (menu, chat, mic, leaderboard) so only the game shows on stream
+local StarterGui = game:GetService("StarterGui")
+task.spawn(function()
+	for _ = 1, 20 do
+		pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, false) end)
+		pcall(function() StarterGui:SetCore("TopbarEnabled", false) end)
+		pcall(function()
+			local tcs = game:GetService("TextChatService")
+			tcs.ChatWindowConfiguration.Enabled = false
+			tcs.ChatInputBarConfiguration.Enabled = false
+			tcs.ChannelTabsConfiguration.Enabled = false
+		end)
+		pcall(function() game:GetService("VoiceChatService").EnableDefaultVoice = false end)
+		task.wait(0.5)
+	end
+end)
 local cam = workspace.CurrentCamera
 
 local CAM_POS = Vector3.new(0, 16, -95)

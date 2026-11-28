@@ -160,9 +160,9 @@ atm.Haze = 1
 atm.Glare = 0
 atm.Parent = Lighting
 local bloom = Instance.new("BloomEffect")
-bloom.Intensity = 0.8
-bloom.Size = 30
-bloom.Threshold = 1.6
+bloom.Intensity = 0.25
+bloom.Size = 8
+bloom.Threshold = 2.5
 bloom.Parent = Lighting
 local cc = Instance.new("ColorCorrectionEffect")
 cc.Contrast = 0.15
@@ -206,14 +206,20 @@ local function prepRig(model)
 end
 
 local function groundOffset(model)
-	local hum = model:FindFirstChildOfClass("Humanoid")
-	local root = model.PrimaryPart
-	if hum and root and hum.RigType == Enum.HumanoidRigType.R15 and hum.HipHeight > 0 then
-		return hum.HipHeight + root.Size.Y / 2
-	end
 	model:PivotTo(CFrame.new(0, 500, 0))
-	local cf, size = model:GetBoundingBox()
-	return 500 - (cf.Position.Y - size.Y / 2)
+	local low = math.huge
+	for _, d in ipairs(model:GetChildren()) do
+		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+			local cf, sz = d.CFrame, d.Size
+			local half = math.abs(cf.RightVector.Y) * sz.X / 2 + math.abs(cf.UpVector.Y) * sz.Y / 2 + math.abs(cf.LookVector.Y) * sz.Z / 2
+			low = math.min(low, cf.Position.Y - half)
+		end
+	end
+	if low == math.huge then
+		local cf, size = model:GetBoundingBox()
+		low = cf.Position.Y - size.Y / 2
+	end
+	return 500 - low
 end
 
 local function randomDescription()
@@ -296,9 +302,9 @@ local function buildTitan()
 		for _, sx in ipairs({ -1, 1 }) do
 			local e = Instance.new("Part")
 			e.Shape = Enum.PartType.Ball
-			e.Material = Enum.Material.Neon
-			e.Color = Color3.fromRGB(255, 50, 20)
-			e.Size = Vector3.one * 0.26 * s
+			e.Material = Enum.Material.SmoothPlastic
+			e.Color = Color3.fromRGB(255, 40, 20)
+			e.Size = Vector3.new(0.3, 0.12, 0.1) * s
 			e.CanCollide = false
 			e.CanQuery = false
 			e.Massless = true

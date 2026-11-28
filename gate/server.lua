@@ -852,7 +852,7 @@ local GOLD = Color3.fromRGB(255, 210, 60)
 
 local function buildGui(player)
 	local pg = player:WaitForChild("PlayerGui")
-	local sg = mk("ScreenGui", { Name = "HoldTheGateUI", ResetOnSpawn = false, IgnoreGuiInset = true }, pg)
+	local sg = mk("ScreenGui", { Name = "HoldTheGateUI", ResetOnSpawn = false, IgnoreGuiInset = false }, pg)
 	local ui = {}
 	label(sg, { Size = UDim2.fromScale(0.9, 0.055), Position = UDim2.fromScale(0.05, 0.02), Text = "HOLD THE GATE", TextColor3 = GOLD })
 	label(sg, { Size = UDim2.fromScale(0.9, 0.03), Position = UDim2.fromScale(0.05, 0.075), Text = "COMMENT YOUR ROBLOX USERNAME TO JOIN" })

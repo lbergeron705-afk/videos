@@ -932,6 +932,13 @@ task.spawn(function()
 end)
 
 -- camera spotlight queue
+local stageLamp = part({ Name = "StageLamp", Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(0, GATE_H + 18, -12), Transparency = 1, CanCollide = false })
+local stageLight = Instance.new("PointLight")
+stageLight.Color = Color3.fromRGB(255, 235, 200)
+stageLight.Range = 22
+stageLight.Brightness = 3
+stageLight.Enabled = false
+stageLight.Parent = stageLamp
 task.spawn(function()
 	while true do
 		local f = table.remove(focusQueue, 1)
@@ -943,13 +950,15 @@ task.spawn(function()
 			if p.model then
 				setMode(p, "dance", 3.4)
 				p.stage = true
+				stageLight.Enabled = true
 				workspace:SetAttribute("FocusName", p.model.Name)
 				workspace:SetAttribute("FocusLabel", f.why .. ": " .. p.nick)
 				task.wait(3.2)
 				p.stage = nil
+				stageLight.Enabled = false
 				workspace:SetAttribute("FocusName", "")
 				workspace:SetAttribute("FocusLabel", "")
-				task.wait(0.6)
+				task.wait(4) -- show the battle between spotlights
 			end
 		else
 			task.wait(0.2)

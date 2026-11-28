@@ -206,8 +206,8 @@ RunService.RenderStepped:Connect(function(dt)
 		local pv = fm:GetPivot()
 		local pos = pv.Position
 		local ang = math.sin(t * 0.8) * 0.5
-		local eye = pos + pv.LookVector * 11 * sc + pv.RightVector * math.sin(ang) * 6 * sc + Vector3.new(0, 1.5 * sc, 0)
-		local look = pos + Vector3.new(0, 1 * sc, 0)
+		local eye = pos + pv.LookVector * 10 * sc + pv.RightVector * math.sin(ang) * 5 * sc + Vector3.new(0, 2.5 * sc, 0)
+		local look = pos + Vector3.new(0, 3.2 * sc, 0)
 		eye = unblock(eye, look, { fm })
 		target = CFrame.lookAt(eye, look)
 		cap.Text = workspace:GetAttribute("FocusLabel") or ""

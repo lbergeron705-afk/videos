@@ -53,6 +53,22 @@ POSES.push = function(c, t, ph, speed)
 	set(c, "RightElbow", A(15 - shove))
 end
 
+POSES.run = function(c, t, ph)
+	local w = t * 12 + ph
+	local s = sin(w)
+	set(c, "Root", CFrame.new(0, abs(s) * 0.4, 0))
+	set(c, "Waist", A(-8))
+	set(c, "Neck", A(5))
+	set(c, "LeftHip", A(45 * s))
+	set(c, "RightHip", A(-45 * s))
+	set(c, "LeftKnee", A(-30 - 30 * math.max(0, -s)))
+	set(c, "RightKnee", A(-30 - 30 * math.max(0, s)))
+	set(c, "LeftShoulder", A(-95 - 40 * s))
+	set(c, "RightShoulder", A(-95 + 40 * s))
+	set(c, "LeftElbow", A(40))
+	set(c, "RightElbow", A(40))
+end
+
 POSES.dance = function(c, t, ph)
 	local w = t * 7 + ph
 	local s, k = sin(w), cos(w)
@@ -118,15 +134,78 @@ local function animate(model, t, speed)
 	pose(c, t, model:GetAttribute("Phase") or 0, speed or 1)
 end
 
-RunService.RenderStepped:Connect(function()
+-- spotlight caption
+local player = game:GetService("Players").LocalPlayer
+local sg = Instance.new("ScreenGui")
+sg.Name = "Spotlight"
+sg.ResetOnSpawn = false
+sg.IgnoreGuiInset = true
+sg.Parent = player:WaitForChild("PlayerGui")
+local cap = Instance.new("TextLabel")
+cap.BackgroundTransparency = 1
+cap.Size = UDim2.fromScale(0.9, 0.05)
+cap.Position = UDim2.fromScale(0.05, 0.64)
+cap.Font = Enum.Font.GothamBlack
+cap.TextScaled = true
+cap.TextColor3 = Color3.fromRGB(255, 215, 70)
+cap.TextStrokeTransparency = 0
+cap.Text = ""
+cap.Parent = sg
+
+-- camera shots (cycled)
+local function titanPos(world)
+	local ti = world and world:FindFirstChild("Titan")
+	if ti and ti.PrimaryPart then return ti.PrimaryPart.Position end
+	return Vector3.new(0, 40, 45)
+end
+local SHOTS = {
+	function(t) return base end, -- wide
+	function(t, world) -- low hero shot from inside the army, looking up at the titan
+		local x = math.sin(t * 0.25) * 18
+		return CFrame.lookAt(Vector3.new(x, 5, -62), titanPos(world) + Vector3.new(0, 25, 0))
+	end,
+	function(t, world) -- titan close-up
+		local tp = titanPos(world)
+		return CFrame.lookAt(Vector3.new(24 + math.sin(t * 0.3) * 6, 48, -20), tp + Vector3.new(0, 30, 0))
+	end,
+	function(t) -- side angle along the wall
+		return CFrame.lookAt(Vector3.new(55, 22, -55), Vector3.new(-5, 14, -8))
+	end,
+	function(t) -- slow orbit above the army
+		local a = t * 0.12
+		return CFrame.lookAt(Vector3.new(math.sin(a) * 70, 55, -30 + math.cos(a) * 45), Vector3.new(0, 12, -15))
+	end,
+}
+local SHOT_TIME = 7
+local current = base
+
+RunService.RenderStepped:Connect(function(dt)
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 70
 	local s = workspace:GetAttribute("Shake") or 0
 	local t = os.clock()
-	local off = Vector3.new(math.noise(t * 12, 0) * s, math.noise(0, t * 12) * s, 0)
-	cam.CFrame = base + off
-
 	local world = workspace:FindFirstChild("HoldTheGate")
+
+	local target
+	local fname = workspace:GetAttribute("FocusName") or ""
+	local army = world and world:FindFirstChild("Army")
+	local fm = fname ~= "" and army and army:FindFirstChild(fname)
+	if fm then
+		local sc = fm:GetScale()
+		local pos = fm:GetPivot().Position
+		local ang = t * 0.6
+		local eye = pos + Vector3.new(math.sin(ang) * 7 * sc, 2.5 * sc, 9 * sc)
+		target = CFrame.lookAt(eye, pos + Vector3.new(0, 1.2 * sc, 0))
+		cap.Text = workspace:GetAttribute("FocusLabel") or ""
+	else
+		local idx = (math.floor(t / SHOT_TIME) % #SHOTS) + 1
+		target = SHOTS[idx](t, world)
+		cap.Text = ""
+	end
+	current = current:Lerp(target, math.min(1, dt * 3))
+	local off = Vector3.new(math.noise(t * 12, 0) * s, math.noise(0, t * 12) * s, 0)
+	cam.CFrame = current + off
+
 	if not world then return end
 	local army = world:FindFirstChild("Army")
 	if army then

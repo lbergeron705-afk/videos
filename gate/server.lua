@@ -406,7 +406,7 @@ local function buildFromTemplate()
 			motor("Neck", torso, main, CFrame.new(g.ctr.X, g.a.Y, cz))
 		elseif g.kind == "arm" then
 			local h = g.b.Y - g.a.Y
-			motor(g.side .. "Shoulder", torso, main, CFrame.new(g.ctr.X, g.b.Y - 0.12 * h, cz), CFrame.Angles(math.rad(35), 0, 0))
+			motor(g.side .. "Shoulder", torso, main, CFrame.new(g.ctr.X, g.b.Y - 0.12 * h, cz), CFrame.Angles(math.rad(12), 0, 0))
 		elseif g.kind == "leg" then
 			motor(g.side .. "Hip", root, main, CFrame.new(g.ctr.X, g.b.Y, cz))
 		end
@@ -558,6 +558,7 @@ buildTitan()
 
 ---------------------------------------------------------------- game state
 local people = {}      -- key -> person
+local slotsOf = {}
 local peopleCount = 0
 local breach = 0.3     -- 0 = gate sealed (humans win), 1 = gate broken (titan wins)
 local surge = 0
@@ -574,6 +575,23 @@ local RANKS = {
 	{ 90, "COMMANDER", Color3.fromRGB(200, 120, 255) },
 	{ 200, "GENERAL", Color3.fromRGB(255, 200, 60) },
 }
+local LEVEL_XP = { 0, 1, 5, 15, 30, 60, 99, 200, 500 }
+local LEVEL_COLORS = {
+	Color3.fromRGB(235, 235, 235), Color3.fromRGB(140, 230, 120), Color3.fromRGB(90, 190, 255),
+	Color3.fromRGB(170, 120, 255), Color3.fromRGB(255, 120, 220), Color3.fromRGB(255, 160, 60),
+	Color3.fromRGB(255, 215, 70), Color3.fromRGB(255, 80, 60), Color3.fromRGB(120, 255, 255),
+}
+local function levelFor(xp)
+	local lv = 1
+	for i, need in ipairs(LEVEL_XP) do
+		if xp >= need then lv = i end
+	end
+	return lv
+end
+local function scaleFor(lv)
+	return 1 + (lv - 1) * 0.16
+end
+
 local function rankOf(power)
 	local r = RANKS[1]
 	for _, x in ipairs(RANKS) do
@@ -586,6 +604,14 @@ local function setMode(p, mode, seconds)
 	if p.model then p.model:SetAttribute("Mode", mode) end
 	p.modeUntil = os.clock() + (seconds or 0)
 	p.mode = mode
+end
+
+local focusQueue = {}
+local function focus(p, why)
+	for _, q in ipairs(focusQueue) do
+		if q.p == p then return end
+	end
+	table.insert(focusQueue, { p = p, why = why })
 end
 
 local function pushFeed(s)
@@ -630,6 +656,7 @@ local function getPerson(ev)
 			roblox = nil,
 			power = 1,
 			gifted = 0,
+			level = 1,
 			joined = os.clock(),
 			phase = math.random() * 6.28,
 		}
@@ -645,11 +672,14 @@ local function removeModel(p)
 	p.model, p.tag, p.pos, p.loading = nil, nil, nil, nil
 end
 
-local function makeGiantIfNeeded(p)
-	if p.gifted >= GIANT_COINS and not p.giant then
-		p.giant = true
-		removeModel(p) -- respawns bigger
-		announce(p.nick .. " BECAME A GIANT!", Color3.fromRGB(120, 220, 255))
+local function checkLevelUp(p)
+	local lv = levelFor(p.gifted)
+	if lv > p.level then
+		p.level = lv
+		p.giant = lv >= 7
+		removeModel(p) -- respawns bigger with new aura
+		announce(("%s reached LV %d!"):format(p.nick, lv), LEVEL_COLORS[lv])
+		focus(p, "LEVEL UP")
 	end
 end
 
@@ -679,7 +709,7 @@ local function handleEvent(ev)
 		local count = tonumber(ev.count) or 1
 		announce(("%s sent %s%s!"):format(p.nick, count > 1 and (count .. "x ") or "", tostring(ev.gift or "a gift")))
 		pushFeed(p.nick .. " +" .. total * 2 .. " PUSH")
-		makeGiantIfNeeded(p)
+		checkLevelUp(p)
 		setMode(p, "dance", 6)
 		if p.model then
 			local root = p.model.PrimaryPart
@@ -745,20 +775,35 @@ task.spawn(function()
 			end
 			local m = makeRig(userId)
 			if m and p.loading then
-				if p.giant then m:ScaleTo(2.4) end
+				m:ScaleTo(p.giant and 2.4 or scaleFor(p.level))
+				m.Name = "P_" .. p.key
 				p.offset = groundOffset(m)
 				p.pos = Vector3.new(math.random(-20, 20), 0, -95)
 				m.Parent = crowdFolder
-				local color = p.giant and Color3.fromRGB(120, 220, 255) or (p.gifted > 0 and Color3.fromRGB(255, 215, 80) or Color3.new(1, 1, 1))
-				p.tag = addTag(m, p.nick, color)
-				if p.gifted > 0 and m.PrimaryPart then
-					local sp = Instance.new("Sparkles")
-					sp.Name = "GiftSparkles"
-					sp.SparkleColor = Color3.fromRGB(255, 215, 80)
-					sp.Parent = m.PrimaryPart
+				p.tag = addTag(m, p.nick, LEVEL_COLORS[p.level])
+				if p.level >= 2 and m.PrimaryPart then
+					local c = LEVEL_COLORS[p.level]
+					local aura = Instance.new("ParticleEmitter")
+					aura.Name = "Aura"
+					aura.Color = ColorSequence.new(c)
+					aura.LightEmission = 1
+					aura.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6 * m:GetScale()), NumberSequenceKeypoint.new(1, 0) })
+					aura.Transparency = NumberSequence.new(0.3, 1)
+					aura.Lifetime = NumberRange.new(0.6, 1.2)
+					aura.Rate = 6 + p.level * 6
+					aura.Speed = NumberRange.new(2, 5)
+					aura.SpreadAngle = Vector2.new(180, 180)
+					aura.Parent = m.PrimaryPart
+					local glow = Instance.new("PointLight")
+					glow.Color = c
+					glow.Range = 6 + p.level * 2
+					glow.Brightness = 1.5
+					glow.Parent = m.PrimaryPart
 				end
 				p.model = m
-				if p.mode and p.modeUntil and os.clock() < p.modeUntil then m:SetAttribute("Mode", p.mode) end
+				setMode(p, "run", 30)
+				if not p.carded then focus(p, "NEW RECRUIT") end
+				if false and p.mode and p.modeUntil and os.clock() < p.modeUntil then m:SetAttribute("Mode", p.mode) end
 				if not p.carded then
 					p.carded = true
 					local img = ""
@@ -870,6 +915,46 @@ task.spawn(function()
 	end
 end)
 
+-- keep the crowd alive: random soldiers celebrate
+task.spawn(function()
+	local moves = { "dance", "cheer", "dance" }
+	while true do
+		task.wait(1.2)
+		local pool = {}
+		for p in pairs(slotsOf or {}) do
+			if p.model and p.mode == "push" then table.insert(pool, p) end
+		end
+		if #pool > 0 then
+			local p = pool[math.random(#pool)]
+			setMode(p, moves[math.random(#moves)], 2.5)
+		end
+	end
+end)
+
+-- camera spotlight queue
+task.spawn(function()
+	while true do
+		local f = table.remove(focusQueue, 1)
+		if f then
+			while #focusQueue > 4 do table.remove(focusQueue, 1) end
+			local p = f.p
+			local t0 = os.clock()
+			while not p.model and os.clock() - t0 < 4 do task.wait(0.1) end
+			if p.model then
+				setMode(p, "dance", 3.2)
+				workspace:SetAttribute("FocusName", p.model.Name)
+				workspace:SetAttribute("FocusLabel", f.why .. ": " .. p.nick)
+				task.wait(3)
+				workspace:SetAttribute("FocusName", "")
+				workspace:SetAttribute("FocusLabel", "")
+				task.wait(0.6)
+			end
+		else
+			task.wait(0.2)
+		end
+	end
+end)
+
 ---------------------------------------------------------------- round events
 local function allMode(mode, seconds)
 	for _, p in pairs(people) do setMode(p, mode, seconds) end
@@ -906,7 +991,6 @@ end
 
 ---------------------------------------------------------------- main loop
 local uiTimer, layoutTimer = 0, 0
-local slotsOf = {}
 
 local function layout()
 	local list = {}
@@ -920,9 +1004,8 @@ local function layout()
 		if i <= MAX_VISIBLE then
 			slotsOf[p] = i - 1
 			if p.tag then
-				local r = rankOf(p.power)
-				p.tag.Text = r[2] .. "  " .. p.nick
-				if not p.giant then p.tag.TextColor3 = r[3] end
+				p.tag.Text = "LV" .. p.level .. "  " .. p.nick
+				p.tag.TextColor3 = LEVEL_COLORS[p.level]
 			end
 			if p.model and p.mode ~= "push" and p.modeUntil and os.clock() > p.modeUntil then
 				setMode(p, "push")
@@ -953,7 +1036,8 @@ RunService.Heartbeat:Connect(function(dt)
 
 	-- decay
 	surge *= math.exp(-dt / 4)
-	local H = surge + peopleCount
+	local H = surge
+	for _, p in pairs(people) do H += 0.6 + p.level * 0.4 end
 	for _, p in pairs(people) do
 		p.power = 1 + (p.power - 1) * math.exp(-dt / 300)
 	end
@@ -989,7 +1073,7 @@ RunService.Heartbeat:Connect(function(dt)
 	-- titan
 	if titan and titan.Parent then
 		local pulse = math.sin(now * (roarMult > 1 and 9 or 3)) * (roarMult > 1 and 1.2 or 0.5)
-		local z = 40 - breach * 10 + pulse
+		local z = 52 - breach * 8 + pulse
 		titan:PivotTo(CFrame.new(0, titanOffset, z) * CFrame.Angles(math.rad(-8), 0, 0))
 	end
 
@@ -1006,7 +1090,8 @@ RunService.Heartbeat:Connect(function(dt)
 			local x, z = slotPosition(i)
 			local pulse = math.sin(now * 6 + p.phase) * 0.35
 			local target = Vector3.new(x, 0, z - shift + pulse)
-			p.pos = p.pos:Lerp(target, alpha)
+			p.pos = p.pos:Lerp(target, p.mode == "run" and math.min(1, dt * 1.2) or alpha)
+			if p.mode == "run" and (p.pos - target).Magnitude < 1.5 then setMode(p, "push") end
 			p.model:PivotTo(CFrame.new(p.pos.X, p.offset, p.pos.Z) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(math.rad(-16), 0, 0))
 		end
 	end

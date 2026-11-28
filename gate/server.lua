@@ -988,8 +988,8 @@ RunService.Heartbeat:Connect(function(dt)
 	-- titan
 	if titan and titan.Parent then
 		local pulse = math.sin(now * (roarMult > 1 and 9 or 3)) * (roarMult > 1 and 1.2 or 0.5)
-		local z = 17 - breach * 8 + pulse
-		titan:PivotTo(CFrame.new(0, titanOffset, z) * CFrame.Angles(math.rad(-14), 0, 0))
+		local z = 30 - breach * 10 + pulse
+		titan:PivotTo(CFrame.new(0, titanOffset, z) * CFrame.Angles(math.rad(-8), 0, 0))
 	end
 
 	-- crowd

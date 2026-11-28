@@ -282,52 +282,111 @@ local titan, titanOffset, titanTag
 
 local function buildTitan()
 	if titan then titan:Destroy() end
-	local d = Instance.new("HumanoidDescription")
-	local skin = Color3.fromRGB(150, 110, 100)
-	local dark = Color3.fromRGB(95, 70, 65)
-	d.HeadColor = skin
-	d.LeftArmColor = skin
-	d.RightArmColor = skin
-	d.TorsoColor = dark
-	d.LeftLegColor = dark
-	d.RightLegColor = dark
-	local m = Players:CreateHumanoidModelFromDescription(d, Enum.HumanoidRigType.R15)
-	prepRig(m)
-	m:ScaleTo(17 + math.min(level, 10) * 0.6)
-	local s = m:GetScale()
-	local head = m:FindFirstChild("Head")
-	if head then
-		local face = head:FindFirstChildOfClass("Decal")
-		if face then face:Destroy() end
-		for _, sx in ipairs({ -1, 1 }) do
-			local e = Instance.new("Part")
-			e.Shape = Enum.PartType.Ball
-			e.Material = Enum.Material.SmoothPlastic
-			e.Color = Color3.fromRGB(255, 40, 20)
-			e.Size = Vector3.new(0.3, 0.12, 0.1) * s
-			e.CanCollide = false
-			e.CanQuery = false
-			e.Massless = true
-			e.CFrame = head.CFrame * CFrame.new(sx * 0.2 * s, 0.08 * s, -0.55 * s)
-			local w = Instance.new("WeldConstraint")
-			w.Part0 = head
-			w.Part1 = e
-			w.Parent = e
-			e.Parent = m
-		end
-		local glow = Instance.new("PointLight")
-		glow.Color = Color3.fromRGB(255, 60, 30)
-		glow.Range = 12
-		glow.Brightness = 1
-		glow.Parent = head
-	end
-	titanOffset = groundOffset(m)
+	local K = 1.8 + math.min(level, 10) * 0.07
+	local m = Instance.new("Model")
 	m.Name = "Titan"
+	local ROCK = Color3.fromRGB(62, 54, 52)
+	local LAVA = Color3.fromRGB(255, 95, 25)
+	local function bp(name, size, color, mat)
+		local q = Instance.new("Part")
+		q.Name = name
+		q.Size = size * K
+		q.Color = color or ROCK
+		q.Material = mat or Enum.Material.Basalt
+		q.CanCollide = false
+		q.CanQuery = false
+		q.CanTouch = false
+		q.Massless = true
+		q.TopSurface = Enum.SurfaceType.Smooth
+		q.BottomSurface = Enum.SurfaceType.Smooth
+		q.Parent = m
+		return q
+	end
+	local function joint(name, p0, p1, c0, c1)
+		local j = Instance.new("Motor6D")
+		j.Name = name
+		j.Part0 = p0
+		j.Part1 = p1
+		j.C0 = c0
+		j.C1 = c1
+		j.Parent = p1
+		p1.CFrame = p0.CFrame * c0 * c1:Inverse()
+		return j
+	end
+	local function glow(parent, size, offset)
+		local g = Instance.new("Part")
+		g.Name = "Lava"
+		g.Size = size * K
+		g.Color = LAVA
+		g.Material = Enum.Material.Neon
+		g.CanCollide = false
+		g.CanQuery = false
+		g.Massless = true
+		g.CFrame = parent.CFrame * offset
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = parent
+		w.Part1 = g
+		w.Parent = g
+		g.Parent = m
+		return g
+	end
+	local V = Vector3.new
+	local root = bp("HumanoidRootPart", V(2, 2, 2))
+	root.Transparency = 1
+	root.Anchored = true
+	root.CFrame = CFrame.new(0, 24 * K, 0)
+	m.PrimaryPart = root
+	local torso = bp("UpperTorso", V(15, 15, 8))
+	joint("Waist", root, torso, CFrame.new(), CFrame.new(0, -7.5 * K, 0))
+	local head = bp("Head", V(8, 8, 8))
+	joint("Neck", torso, head, CFrame.new(0, 7.5 * K, 0), CFrame.new(0, -4 * K, 0))
+	-- shoulder pads
+	for side = -1, 1, 2 do
+		local nm = side < 0 and "Left" or "Right"
+		local ua = bp(nm .. "UpperArm", V(5, 11, 5))
+		joint(nm .. "Shoulder", torso, ua, CFrame.new(side * 10 * K, 5 * K, 0) * CFrame.Angles(math.rad(95), 0, 0), CFrame.new(0, 4.5 * K, 0))
+		local la = bp(nm .. "LowerArm", V(5.5, 11, 5.5))
+		joint(nm .. "Elbow", ua, la, CFrame.new(0, -5.5 * K, 0), CFrame.new(0, 5.5 * K, 0))
+		local fist = bp(nm .. "Hand", V(7, 5, 7))
+		local wj = Instance.new("WeldConstraint")
+		fist.CFrame = la.CFrame * CFrame.new(0, -7 * K, 0)
+		wj.Part0 = la
+		wj.Part1 = fist
+		wj.Parent = fist
+		local ul = bp(nm .. "UpperLeg", V(6, 12, 6))
+		joint(nm .. "Hip", root, ul, CFrame.new(side * 4 * K, 0, 0), CFrame.new(0, 6 * K, 0))
+		local ll = bp(nm .. "LowerLeg", V(6.5, 12, 6.5))
+		joint(nm .. "Knee", ul, ll, CFrame.new(0, -6 * K, 0), CFrame.new(0, 6 * K, 0))
+		local pad = bp(nm .. "Pad", V(8, 4, 8))
+		pad.CFrame = torso.CFrame * CFrame.new(side * 10 * K, 7.5 * K, 0)
+		local pw = Instance.new("WeldConstraint")
+		pw.Part0 = torso
+		pw.Part1 = pad
+		pw.Parent = pad
+		-- lava veins
+		glow(ua, V(0.6, 9, 0.6), CFrame.new(0, 0, -2.4 * K))
+		glow(ll, V(0.6, 10, 0.6), CFrame.new(0, 0, -3 * K))
+		-- eyes
+		glow(head, V(2, 0.9, 0.4), CFrame.new(side * 1.8 * K, 0.8 * K, -4 * K))
+	end
+	-- chest cracks + mouth
+	glow(torso, V(0.8, 12, 0.4), CFrame.new(0, 0, -4 * K) * CFrame.Angles(0, 0, math.rad(20)))
+	glow(torso, V(0.8, 7, 0.4), CFrame.new(-3 * K, 2 * K, -4 * K) * CFrame.Angles(0, 0, math.rad(-35)))
+	glow(torso, V(0.8, 6, 0.4), CFrame.new(3.5 * K, -3 * K, -4 * K) * CFrame.Angles(0, 0, math.rad(50)))
+	glow(head, V(4, 0.6, 0.4), CFrame.new(0, -2 * K, -4 * K))
+	local light = Instance.new("PointLight")
+	light.Color = LAVA
+	light.Range = 30
+	light.Brightness = 1.2
+	light.Parent = torso
+	m:SetAttribute("Mode", "push")
+	m:SetAttribute("Phase", 0)
+	titanOffset = 24 * K
 	m.Parent = world
 	titanTag = addTag(m, "TITAN KING  LV " .. level, Color3.fromRGB(255, 80, 60))
 	if titanTag then
 		titanTag.Parent.Size = UDim2.new(40, 0, 7, 0)
-		titanTag.Parent.StudsOffsetWorldSpace = Vector3.new(0, 1.4 * s, 0)
+		titanTag.Parent.StudsOffsetWorldSpace = Vector3.new(0, 8 * K, 0)
 	end
 	titan = m
 end

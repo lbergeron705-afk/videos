@@ -259,11 +259,11 @@ local function addTag(model, text, color)
 	if not head then return nil end
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "Tag"
-	bb.Size = UDim2.new(6, 0, 1.2, 0) -- in studs, so far-away tags shrink
+	bb.Size = UDim2.fromOffset(150, 26) -- in studs, so far-away tags shrink
 	bb.StudsOffsetWorldSpace = Vector3.new(0, 2.6 * model:GetScale(), 0)
-	bb.AlwaysOnTop = true
+	bb.AlwaysOnTop = false
 	bb.LightInfluence = 0
-	bb.MaxDistance = 1000
+	bb.MaxDistance = 160
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
 	t.Size = UDim2.fromScale(1, 1)
@@ -941,10 +941,12 @@ task.spawn(function()
 			local t0 = os.clock()
 			while not p.model and os.clock() - t0 < 4 do task.wait(0.1) end
 			if p.model then
-				setMode(p, "dance", 3.2)
+				setMode(p, "dance", 3.4)
+				p.stage = true
 				workspace:SetAttribute("FocusName", p.model.Name)
 				workspace:SetAttribute("FocusLabel", f.why .. ": " .. p.nick)
-				task.wait(3)
+				task.wait(3.2)
+				p.stage = nil
 				workspace:SetAttribute("FocusName", "")
 				workspace:SetAttribute("FocusLabel", "")
 				task.wait(0.6)
@@ -1086,7 +1088,10 @@ RunService.Heartbeat:Connect(function(dt)
 	local shift = breach * 20
 	local alpha = math.min(1, dt * 3)
 	for p, i in pairs(slotsOf) do
-		if p.model and p.pos then
+		if p.model and p.pos and p.stage then
+			p.pos = Vector3.new(0, 0, -2)
+			p.model:PivotTo(CFrame.new(0, GATE_H + 9 + p.offset, -2))
+		elseif p.model and p.pos then
 			local x, z = slotPosition(i)
 			local pulse = math.sin(now * 6 + p.phase) * 0.35
 			local target = Vector3.new(x, 0, z - shift + pulse)

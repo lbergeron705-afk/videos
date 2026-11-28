@@ -192,10 +192,11 @@ RunService.RenderStepped:Connect(function(dt)
 	local fm = fname ~= "" and army and army:FindFirstChild(fname)
 	if fm then
 		local sc = fm:GetScale()
-		local pos = fm:GetPivot().Position
-		local ang = t * 0.6
-		local eye = pos + Vector3.new(math.sin(ang) * 7 * sc, 2.5 * sc, 9 * sc)
-		target = CFrame.lookAt(eye, pos + Vector3.new(0, 1.2 * sc, 0))
+		local pv = fm:GetPivot()
+		local pos = pv.Position
+		local ang = math.sin(t * 0.8) * 0.5
+		local eye = pos + pv.LookVector * 11 * sc + pv.RightVector * math.sin(ang) * 6 * sc + Vector3.new(0, 1.5 * sc, 0)
+		target = CFrame.lookAt(eye, pos + Vector3.new(0, 1 * sc, 0))
 		cap.Text = workspace:GetAttribute("FocusLabel") or ""
 	else
 		local idx = (math.floor(t / SHOT_TIME) % #SHOTS) + 1
@@ -211,6 +212,9 @@ RunService.RenderStepped:Connect(function(dt)
 	if army then
 		for _, m in ipairs(army:GetChildren()) do
 			animate(m, t, 1)
+			local head = m:FindFirstChild("Head")
+			local tag = head and head:FindFirstChild("Tag")
+			if tag then tag.Enabled = (fname == "") or (m.Name == fname) end
 		end
 	end
 	local titan = world:FindFirstChild("Titan")

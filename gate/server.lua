@@ -53,8 +53,8 @@ end
 
 local STONE = Color3.fromRGB(58, 52, 50)
 part({ Name = "Ground", Size = Vector3.new(420, 4, 420), CFrame = CFrame.new(0, -2, 0), Material = Enum.Material.Slate, Color = Color3.fromRGB(42, 37, 35) })
-part({ Name = "WallL", Size = Vector3.new(140, GATE_H + 14, 10), CFrame = CFrame.new(-GATE_HALF - 74, (GATE_H + 14) / 2, 0), Material = Enum.Material.Cobblestone, Color = STONE })
-part({ Name = "WallR", Size = Vector3.new(140, GATE_H + 14, 10), CFrame = CFrame.new(GATE_HALF + 74, (GATE_H + 14) / 2, 0), Material = Enum.Material.Cobblestone, Color = STONE })
+part({ Name = "WallL", Size = Vector3.new(140, GATE_H + 4, 10), CFrame = CFrame.new(-GATE_HALF - 74, (GATE_H + 4) / 2, 0), Material = Enum.Material.Cobblestone, Color = STONE })
+part({ Name = "WallR", Size = Vector3.new(140, GATE_H + 4, 10), CFrame = CFrame.new(GATE_HALF + 74, (GATE_H + 4) / 2, 0), Material = Enum.Material.Cobblestone, Color = STONE })
 part({ Name = "PillarL", Size = Vector3.new(6, GATE_H + 20, 12), CFrame = CFrame.new(-GATE_HALF - 3, (GATE_H + 20) / 2, 0), Material = Enum.Material.Granite, Color = Color3.fromRGB(70, 62, 58) })
 part({ Name = "PillarR", Size = Vector3.new(6, GATE_H + 20, 12), CFrame = CFrame.new(GATE_HALF + 3, (GATE_H + 20) / 2, 0), Material = Enum.Material.Granite, Color = Color3.fromRGB(70, 62, 58) })
 part({ Name = "Lintel", Size = Vector3.new(GATE_HALF * 2 + 12, 9, 13), CFrame = CFrame.new(0, GATE_H + 4.5, 0), Material = Enum.Material.Granite, Color = Color3.fromRGB(70, 62, 58) })
@@ -202,7 +202,7 @@ local function addTag(model, text, color)
 	if not head then return nil end
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "Tag"
-	bb.Size = UDim2.new(8, 0, 1.6, 0) -- in studs, so far-away tags shrink
+	bb.Size = UDim2.new(6, 0, 1.2, 0) -- in studs, so far-away tags shrink
 	bb.StudsOffsetWorldSpace = Vector3.new(0, 2.6 * model:GetScale(), 0)
 	bb.AlwaysOnTop = true
 	bb.LightInfluence = 0
@@ -227,8 +227,8 @@ local titan, titanOffset, titanTag
 local function buildTitan()
 	if titan then titan:Destroy() end
 	local d = Instance.new("HumanoidDescription")
-	local skin = Color3.fromRGB(52, 44, 44)
-	local dark = Color3.fromRGB(28, 24, 24)
+	local skin = Color3.fromRGB(150, 110, 100)
+	local dark = Color3.fromRGB(95, 70, 65)
 	d.HeadColor = skin
 	d.LeftArmColor = skin
 	d.RightArmColor = skin
@@ -237,7 +237,7 @@ local function buildTitan()
 	d.RightLegColor = dark
 	local m = Players:CreateHumanoidModelFromDescription(d, Enum.HumanoidRigType.R15)
 	prepRig(m)
-	m:ScaleTo(21 + math.min(level, 10) * 0.6)
+	m:ScaleTo(17 + math.min(level, 10) * 0.6)
 	local s = m:GetScale()
 	local head = m:FindFirstChild("Head")
 	if head then
@@ -248,7 +248,7 @@ local function buildTitan()
 			e.Shape = Enum.PartType.Ball
 			e.Material = Enum.Material.Neon
 			e.Color = Color3.fromRGB(255, 50, 20)
-			e.Size = Vector3.one * 0.2 * s
+			e.Size = Vector3.one * 0.26 * s
 			e.CanCollide = false
 			e.CanQuery = false
 			e.Massless = true
@@ -261,8 +261,8 @@ local function buildTitan()
 		end
 		local glow = Instance.new("PointLight")
 		glow.Color = Color3.fromRGB(255, 60, 30)
-		glow.Range = 30
-		glow.Brightness = 3
+		glow.Range = 12
+		glow.Brightness = 1
 		glow.Parent = head
 	end
 	titanOffset = groundOffset(m)
@@ -510,7 +510,7 @@ local function buildGui(player)
 		Text = "ANY GIFT = FRONT ROW\n" .. GIANT_COINS .. "+ COINS = GIANT\nLIKES = PUSH SURGE\nFOLLOW = +5 PUSH",
 	})
 	ui.announce = label(sg, { Size = UDim2.fromScale(0.94, 0.07), Position = UDim2.fromScale(0.03, 0.42), Text = "", TextTransparency = 1, TextStrokeTransparency = 1, TextColor3 = GOLD })
-	ui.feed = label(sg, { Size = UDim2.fromScale(0.9, 0.11), Position = UDim2.fromScale(0.05, 0.86), Text = "", Font = Enum.Font.GothamBold, TextYAlignment = Enum.TextYAlignment.Bottom })
+	ui.feed = label(sg, { Size = UDim2.fromScale(0.9, 0.09), Position = UDim2.fromScale(0.05, 0.29), Text = "", Font = Enum.Font.GothamBold, TextYAlignment = Enum.TextYAlignment.Top })
 	ui.status = label(sg, { Size = UDim2.fromScale(0.6, 0.018), Position = UDim2.fromScale(0.2, 0.978), Text = "", Font = Enum.Font.Gotham, TextColor3 = Color3.fromRGB(200, 200, 200) })
 	guis[player] = ui
 end
@@ -622,7 +622,7 @@ RunService.Heartbeat:Connect(function(dt)
 	-- titan
 	if titan and titan.Parent then
 		local pulse = math.sin(now * (roarMult > 1 and 9 or 3)) * (roarMult > 1 and 1.2 or 0.5)
-		local z = 50 - breach * 12 + pulse
+		local z = 17 - breach * 8 + pulse
 		titan:PivotTo(CFrame.new(0, titanOffset, z) * CFrame.Angles(math.rad(-14), 0, 0))
 	end
 

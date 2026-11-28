@@ -73,6 +73,38 @@ for _, x in ipairs({ -GATE_HALF - 3, GATE_HALF + 3 }) do
 	l.Parent = t
 end
 
+-- battlements
+for side = -1, 1, 2 do
+	for i = 0, 16 do
+		local x = side * (GATE_HALF + 10 + i * 8)
+		part({ Name = "Crenel", Size = Vector3.new(4, 5, 10), CFrame = CFrame.new(x, GATE_H + 6.5, 0), Material = Enum.Material.Cobblestone, Color = STONE })
+	end
+	-- banners
+	local banner = part({ Name = "Banner", Size = Vector3.new(9, 24, 0.4), CFrame = CFrame.new(side * (GATE_HALF + 16), GATE_H - 14, -5.3), Material = Enum.Material.Fabric, Color = Color3.fromRGB(130, 20, 25) })
+	part({ Name = "BannerTrim", Size = Vector3.new(9.6, 1.2, 0.6), CFrame = banner.CFrame * CFrame.new(0, 12, 0), Material = Enum.Material.Metal, Color = Color3.fromRGB(200, 160, 60) })
+	part({ Name = "Emblem", Size = Vector3.new(4, 4, 0.5), CFrame = banner.CFrame * CFrame.new(0, 3, -0.1) * CFrame.Angles(0, 0, math.rad(45)), Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 190, 60) })
+	-- braziers along the army
+	for _, z in ipairs({ -12, -30, -48 }) do
+		local base = part({ Name = "Brazier", Shape = Enum.PartType.Cylinder, Size = Vector3.new(5, 4, 4), CFrame = CFrame.new(side * 36, 2.5, z) * CFrame.Angles(0, 0, math.rad(90)), Material = Enum.Material.Metal, Color = Color3.fromRGB(40, 36, 34) })
+		local coals = part({ Name = "Coals", Size = Vector3.new(3.4, 0.6, 3.4), CFrame = CFrame.new(side * 36, 5, z), Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 90, 20) })
+		local f = Instance.new("Fire")
+		f.Size = 8
+		f.Heat = 14
+		f.Parent = coals
+		local l = Instance.new("PointLight")
+		l.Color = Color3.fromRGB(255, 130, 50)
+		l.Range = 28
+		l.Brightness = 1.6
+		l.Parent = coals
+	end
+end
+-- rubble
+local rng = Random.new(7)
+for i = 1, 40 do
+	local sz = rng:NextNumber(1.5, 5)
+	part({ Name = "Rock", Size = Vector3.new(sz, sz * 0.7, sz), CFrame = CFrame.new(rng:NextNumber(-80, 80), sz * 0.25, rng:NextNumber(-90, -5)) * CFrame.Angles(rng:NextNumber(0, 1), rng:NextNumber(0, 6), rng:NextNumber(0, 1)), Material = Enum.Material.Slate, Color = Color3.fromRGB(70, 64, 60) })
+end
+
 local function door(name)
 	local d = part({ Name = name, Size = Vector3.new(GATE_HALF, GATE_H, 3), Material = Enum.Material.CorrodedMetal, Color = Color3.fromRGB(60, 48, 40) })
 	-- iron bands
@@ -105,7 +137,7 @@ embers.EmissionDirection = Enum.NormalId.Front
 embers.Parent = crack
 
 -- lighting / mood
-Lighting.ClockTime = 18.3
+Lighting.ClockTime = 20
 Lighting.Brightness = 2
 Lighting.Ambient = Color3.fromRGB(110, 80, 75)
 Lighting.OutdoorAmbient = Color3.fromRGB(130, 90, 80)
@@ -113,6 +145,13 @@ Lighting.GlobalShadows = true
 for _, c in ipairs(Lighting:GetChildren()) do
 	if c:IsA("Atmosphere") or c:IsA("BloomEffect") or c:IsA("ColorCorrectionEffect") then c:Destroy() end
 end
+for _, c in ipairs(Lighting:GetChildren()) do
+	if c:IsA("Sky") then c:Destroy() end
+end
+local sky = Instance.new("Sky")
+sky.CelestialBodiesShown = false
+sky.StarCount = 3000
+sky.Parent = Lighting
 local atm = Instance.new("Atmosphere")
 atm.Density = 0.05
 atm.Color = Color3.fromRGB(130, 70, 55)
@@ -123,7 +162,7 @@ atm.Parent = Lighting
 local bloom = Instance.new("BloomEffect")
 bloom.Intensity = 0.8
 bloom.Size = 30
-bloom.Threshold = 1.2
+bloom.Threshold = 1.6
 bloom.Parent = Lighting
 local cc = Instance.new("ColorCorrectionEffect")
 cc.Contrast = 0.15
@@ -146,6 +185,12 @@ local function prepRig(model)
 			d:Destroy()
 		end
 	end
+	if hum then
+		local an = hum:FindFirstChildOfClass("Animator")
+		if an then an:Destroy() end
+	end
+	model:SetAttribute("Mode", "push")
+	model:SetAttribute("Phase", math.random() * 6.28)
 	local root = model:FindFirstChild("HumanoidRootPart")
 	if root then
 		root.Anchored = true
@@ -161,6 +206,11 @@ local function prepRig(model)
 end
 
 local function groundOffset(model)
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	local root = model.PrimaryPart
+	if hum and root and hum.RigType == Enum.HumanoidRigType.R15 and hum.HipHeight > 0 then
+		return hum.HipHeight + root.Size.Y / 2
+	end
 	model:PivotTo(CFrame.new(0, 500, 0))
 	local cf, size = model:GetBoundingBox()
 	return 500 - (cf.Position.Y - size.Y / 2)
@@ -266,6 +316,7 @@ local function buildTitan()
 		glow.Parent = head
 	end
 	titanOffset = groundOffset(m)
+	m.Name = "Titan"
 	m.Parent = world
 	titanTag = addTag(m, "TITAN KING  LV " .. level, Color3.fromRGB(255, 80, 60))
 	if titanTag then
@@ -286,6 +337,27 @@ local paused = false
 local bridgeOnline = false
 local feed = {}
 local guis = {}
+
+local RANKS = {
+	{ 0, "RECRUIT", Color3.fromRGB(230, 230, 230) },
+	{ 8, "SOLDIER", Color3.fromRGB(140, 220, 120) },
+	{ 30, "CAPTAIN", Color3.fromRGB(90, 180, 255) },
+	{ 90, "COMMANDER", Color3.fromRGB(200, 120, 255) },
+	{ 200, "GENERAL", Color3.fromRGB(255, 200, 60) },
+}
+local function rankOf(power)
+	local r = RANKS[1]
+	for _, x in ipairs(RANKS) do
+		if power >= x[1] then r = x end
+	end
+	return r
+end
+
+local function setMode(p, mode, seconds)
+	if p.model then p.model:SetAttribute("Mode", mode) end
+	p.modeUntil = os.clock() + (seconds or 0)
+	p.mode = mode
+end
 
 local function pushFeed(s)
 	table.insert(feed, s)
@@ -379,6 +451,7 @@ local function handleEvent(ev)
 		announce(("%s sent %s%s!"):format(p.nick, count > 1 and (count .. "x ") or "", tostring(ev.gift or "a gift")))
 		pushFeed(p.nick .. " +" .. total * 2 .. " PUSH")
 		makeGiantIfNeeded(p)
+		setMode(p, "dance", 6)
 		if p.model then
 			local root = p.model.PrimaryPart
 			if root and not root:FindFirstChild("GiftSparkles") then
@@ -392,6 +465,7 @@ local function handleEvent(ev)
 		local p = getPerson(ev)
 		p.power += 5
 		surge += 5
+		setMode(p, "dance", 4)
 		pushFeed(p.nick .. " followed: +5 PUSH")
 	elseif t == "share" then
 		local p = getPerson(ev)
@@ -427,6 +501,7 @@ task.spawn(function()
 end)
 
 ---------------------------------------------------------------- avatar loading (one at a time)
+local cardQueue = {}
 local loadQueue = {}
 task.spawn(function()
 	while true do
@@ -454,6 +529,18 @@ task.spawn(function()
 					sp.Parent = m.PrimaryPart
 				end
 				p.model = m
+				if p.mode and p.modeUntil and os.clock() < p.modeUntil then m:SetAttribute("Mode", p.mode) end
+				if not p.carded then
+					p.carded = true
+					local img = ""
+					if userId then
+						local okT, url = pcall(function()
+							return Players:GetUserThumbnailAsync(userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
+						end)
+						if okT then img = url end
+					end
+					table.insert(cardQueue, { nick = p.nick, roblox = userId and p.roblox or nil, img = img })
+				end
 			elseif m then
 				m:Destroy()
 			end
@@ -511,6 +598,16 @@ local function buildGui(player)
 	})
 	ui.announce = label(sg, { Size = UDim2.fromScale(0.94, 0.07), Position = UDim2.fromScale(0.03, 0.42), Text = "", TextTransparency = 1, TextStrokeTransparency = 1, TextColor3 = GOLD })
 	ui.feed = label(sg, { Size = UDim2.fromScale(0.9, 0.09), Position = UDim2.fromScale(0.05, 0.29), Text = "", Font = Enum.Font.GothamBold, TextYAlignment = Enum.TextYAlignment.Top })
+	local card = mk("Frame", { Size = UDim2.fromScale(0.62, 0.075), Position = UDim2.fromScale(-0.7, 0.52), BackgroundColor3 = Color3.fromRGB(20, 16, 16), BackgroundTransparency = 0.15, BorderSizePixel = 0 }, sg)
+	mk("UICorner", { CornerRadius = UDim.new(0.2, 0) }, card)
+	mk("UIStroke", { Thickness = 3, Color = GOLD }, card)
+	ui.cardImg = mk("ImageLabel", { Size = UDim2.fromScale(0.22, 0.9), Position = UDim2.fromScale(0.02, 0.05), BackgroundColor3 = Color3.fromRGB(60, 50, 45), BorderSizePixel = 0, ScaleType = Enum.ScaleType.Fit }, card)
+	mk("UIAspectRatioConstraint", { AspectRatio = 1 }, ui.cardImg)
+	mk("UICorner", { CornerRadius = UDim.new(0.5, 0) }, ui.cardImg)
+	label(card, { Size = UDim2.fromScale(0.7, 0.32), Position = UDim2.fromScale(0.28, 0.08), Text = "NEW RECRUIT", TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left })
+	ui.cardName = label(card, { Size = UDim2.fromScale(0.7, 0.3), Position = UDim2.fromScale(0.28, 0.4), Text = "", TextXAlignment = Enum.TextXAlignment.Left })
+	ui.cardSub = label(card, { Size = UDim2.fromScale(0.7, 0.22), Position = UDim2.fromScale(0.28, 0.72), Text = "", Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(200, 200, 200), TextXAlignment = Enum.TextXAlignment.Left })
+	ui.card = card
 	ui.status = label(sg, { Size = UDim2.fromScale(0.6, 0.018), Position = UDim2.fromScale(0.2, 0.978), Text = "", Font = Enum.Font.Gotham, TextColor3 = Color3.fromRGB(200, 200, 200) })
 	guis[player] = ui
 end
@@ -518,9 +615,40 @@ Players.PlayerAdded:Connect(buildGui)
 for _, pl in ipairs(Players:GetPlayers()) do task.spawn(buildGui, pl) end
 Players.PlayerRemoving:Connect(function(pl) guis[pl] = nil end)
 
+task.spawn(function()
+	while true do
+		local c = table.remove(cardQueue, 1)
+		if c then
+			if #cardQueue > 6 then
+				-- busy: skip ahead so cards stay current
+				for _ = 1, #cardQueue - 6 do table.remove(cardQueue, 1) end
+			end
+			for _, ui in pairs(guis) do
+				ui.cardImg.Image = c.img
+				ui.cardName.Text = c.nick
+				ui.cardSub.Text = c.roblox and ("roblox: " .. c.roblox) or "joined the army"
+				ui.card.Position = UDim2.fromScale(-0.7, 0.52)
+				TweenService:Create(ui.card, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Position = UDim2.fromScale(0.03, 0.52) }):Play()
+			end
+			task.wait(1.8)
+			for _, ui in pairs(guis) do
+				TweenService:Create(ui.card, TweenInfo.new(0.25), { Position = UDim2.fromScale(-0.7, 0.52) }):Play()
+			end
+			task.wait(0.3)
+		else
+			task.wait(0.2)
+		end
+	end
+end)
+
 ---------------------------------------------------------------- round events
+local function allMode(mode, seconds)
+	for _, p in pairs(people) do setMode(p, mode, seconds) end
+end
+
 local function humansWin()
 	paused = true
+	allMode("cheer", 5)
 	announce("TITAN REPELLED! THE GATE HOLDS", BLUE)
 	shake(1)
 	task.delay(3, function()
@@ -535,6 +663,7 @@ end
 
 local function titanWins()
 	paused = true
+	allMode("fall", 4)
 	announce("THE GATE HAS FALLEN", RED)
 	shake(4)
 	task.delay(3.5, function()
@@ -561,6 +690,14 @@ local function layout()
 	for i, p in ipairs(list) do
 		if i <= MAX_VISIBLE then
 			slotsOf[p] = i - 1
+			if p.tag then
+				local r = rankOf(p.power)
+				p.tag.Text = r[2] .. "  " .. p.nick
+				if not p.giant then p.tag.TextColor3 = r[3] end
+			end
+			if p.model and p.mode ~= "push" and p.modeUntil and os.clock() > p.modeUntil then
+				setMode(p, "push")
+			end
 			if not p.model and not p.loading then
 				p.loading = true
 				table.insert(loadQueue, p)
@@ -601,6 +738,7 @@ RunService.Heartbeat:Connect(function(dt)
 		shake(1.5)
 	end
 	if now < roarUntil then roarMult = 1.8 end
+	if titan then titan:SetAttribute("Mode", roarMult > 1 and "roar" or "push") end
 	local T = (6 + level * 5 + peopleCount * 0.85) * roarMult
 
 	if not paused then

@@ -162,11 +162,11 @@ local SHOTS = {
 	function(t) return base end, -- wide
 	function(t, world) -- low hero shot from inside the army, looking up at the titan
 		local x = math.sin(t * 0.25) * 18
-		return CFrame.lookAt(Vector3.new(x, 5, -62), titanPos(world) + Vector3.new(0, 25, 0))
+		return CFrame.lookAt(Vector3.new(x, 6, -80), Vector3.new(0, 48, 10))
 	end,
 	function(t, world) -- titan close-up
 		local tp = titanPos(world)
-		return CFrame.lookAt(Vector3.new(24 + math.sin(t * 0.3) * 6, 48, -20), tp + Vector3.new(0, 30, 0))
+		return CFrame.lookAt(Vector3.new(12 + math.sin(t * 0.3) * 6, 64, -45), tp + Vector3.new(0, 34, 0))
 	end,
 	function(t) -- side angle along the wall
 		return CFrame.lookAt(Vector3.new(55, 22, -55), Vector3.new(-5, 14, -8))

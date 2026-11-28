@@ -1106,8 +1106,12 @@ RunService.Heartbeat:Connect(function(dt)
 		uiTimer = 0.2
 		local hold = 1 - breach
 		local topText = "TOP PUSHERS"
-		for i = 1, math.min(3, #ranked) do
-			topText ..= ("\n%d. %s  %d"):format(i, ranked[i].nick, math.floor(ranked[i].power))
+		for i = 1, 3 do
+			if ranked[i] then
+				topText ..= ("\n%d. LV%d %s"):format(i, ranked[i].level, ranked[i].nick)
+			else
+				topText ..= ("\n%d. ---"):format(i)
+			end
 		end
 		local status = bridgeOnline and "" or "waiting for TikTok LIVE bridge..."
 		for _, ui in pairs(guis) do
